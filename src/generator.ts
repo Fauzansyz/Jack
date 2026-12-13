@@ -22,7 +22,7 @@ export async function generate(opts: Options) {
 
   // 1. Validasi
   if (await fs.pathExists(target))
-    throw new Error(`Folder "${opts.name}" already exists`);
+    throw new Error(`Folder "${opts.name}" already existst`);
   const errors = validate(opts.base, opts.addons);
   if (errors.length) throw new Error(errors.join("\n"));
 
