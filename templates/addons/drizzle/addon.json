@@ -1,0 +1,6 @@
+{
+  "label": "Drizzle + Postgres",
+  "category": "database",
+  "bases": ["next"],
+  "env": ["DATABASE_URL="]
+}

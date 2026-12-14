@@ -1,0 +1,58 @@
+{
+  "name": "create-jack",
+  "version": "0.1.0",
+  "description": "Interactive CLI to scaffold React (Vite) or Next.js projects with the auth, database and styling you pick",
+  "type": "module",
+  "files": [
+    "dist",
+    "templates"
+  ],
+  "bin": {
+    "create-jack": "dist/index.js"
+  },
+  "engines": {
+    "node": ">=18.18"
+  },
+  "scripts": {
+    "build": "tsup src/index.ts --format esm --target node18 --clean",
+    "dev": "tsup src/index.ts --format esm --target node18 --watch",
+    "test": "vitest",
+    "prepublishOnly": "npm run build && vitest run"
+  },
+  "keywords": [
+    "cli",
+    "scaffold",
+    "starter",
+    "create",
+    "react",
+    "vite",
+    "nextjs",
+    "drizzle",
+    "better-auth",
+    "tailwindcss"
+  ],
+  "author": "Fauzansyz",
+  "license": "ISC",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Fauzansyz/Jack.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Fauzansyz/Jack/issues"
+  },
+  "homepage": "https://github.com/Fauzansyz/Jack#readme",
+  "dependencies": {
+    "@clack/prompts": "^1.9.0",
+    "commander": "^15.1.0",
+    "execa": "^10.2.1",
+    "fs-extra": "^11.4.1",
+    "picocolors": "^1.1.1"
+  },
+  "devDependencies": {
+    "@types/fs-extra": "^11.0.4",
+    "@types/node": "^26.6.12",
+    "tsup": "^9.0.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}
