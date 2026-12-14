@@ -1,3 +1,10 @@
 export default function Home() {
-  return <main>Hello from __NAME__</main>;
+  return (
+    <div className="layout">
+      <main>
+        <h2>__NAME__</h2>
+      </main>
+      ;
+    </div>
+  );
 }
