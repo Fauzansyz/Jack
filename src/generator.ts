@@ -53,7 +53,20 @@ export async function generate(opts: Options) {
   if (envLines.length)
     await fs.writeFile(path.join(target, ".env.example"), envLines.join("\n") + "\n");
 
-  // 4. Install + git
+  // 4. Rename _gitignore (npm membuang .gitignore saat publish)
+  const gi = path.join(target, "_gitignore");
+  if (await fs.pathExists(gi)) await fs.move(gi, path.join(target, ".gitignore"));
+
+  // 5. Replace token nama project
+  for (const file of ["package.json", "app/layout.tsx", "app/page.tsx"]) {
+    const p = path.join(target, file);
+    if (await fs.pathExists(p)) {
+      const text = await fs.readFile(p, "utf8");
+      await fs.writeFile(p, text.replaceAll("__NAME__", opts.name));
+    }
+  }
+
+  // 6. Install + git
   if (opts.install) await execa("npm", ["install"], { cwd: target, stdio: "inherit" });
   if (opts.git) await execa("git", ["init"], { cwd: target });
 
