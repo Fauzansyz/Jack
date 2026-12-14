@@ -17,6 +17,11 @@ export interface Options {
   git: boolean;
 }
 
+export interface GenerateResult {
+  target: string;
+  added: Record<string, string[]>; // addon id -> file yang ditambahkan (relatif)
+}
+
 const TEXT_FILE = /\.(json|ts|tsx|html|md|mjs|css)$/;
 
 async function replaceTokens(dir: string, name: string) {
@@ -32,7 +37,17 @@ async function replaceTokens(dir: string, name: string) {
   }
 }
 
-export async function generate(opts: Options) {
+async function listFiles(dir: string, rel = ""): Promise<string[]> {
+  const out: string[] = [];
+  for (const e of await fs.readdir(path.join(dir, rel), { withFileTypes: true })) {
+    const r = path.join(rel, e.name);
+    if (e.isDirectory()) out.push(...(await listFiles(dir, r)));
+    else out.push(r.split(path.sep).join("/"));
+  }
+  return out;
+}
+
+export async function generate(opts: Options): Promise<GenerateResult> {
   const target = path.resolve(process.cwd(), opts.name);
   const all = await loadAddons();
   const selected = withRequired(opts.addons, all);
@@ -54,15 +69,21 @@ export async function generate(opts: Options) {
   const pkg = await fs.readJson(pkgPath);
   pkg.name = opts.name;
   const envLines: string[] = [];
+  const added: Record<string, string[]> = {};
 
   for (const id of selected) {
     const addon = all.find((a) => a.id === id)!;
+    const files: string[] = [];
 
     // file addon: templates/addons/<id>/shared lalu <base>
     for (const sub of ["shared", opts.base]) {
       const dir = path.join(templatesDir, "addons", id, sub);
-      if (await fs.pathExists(dir)) await fs.copy(dir, target, { overwrite: true });
+      if (await fs.pathExists(dir)) {
+        files.push(...(await listFiles(dir)));
+        await fs.copy(dir, target, { overwrite: true });
+      }
     }
+    added[id] = files;
 
     Object.assign((pkg.dependencies ??= {}), addon.deps);
     Object.assign((pkg.devDependencies ??= {}), addon.devDeps);
@@ -84,5 +105,5 @@ export async function generate(opts: Options) {
   if (opts.install) await execa("npm", ["install"], { cwd: target, stdio: "inherit" });
   if (opts.git) await execa("git", ["init"], { cwd: target });
 
-  return target;
+  return { target, added };
 }

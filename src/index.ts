@@ -9,15 +9,36 @@ import {
 } from "./registry.js";
 import { generate } from "./generator.js";
 
+const NAME_RE = /^[a-z0-9][a-z0-9._-]*$/;
+const NAME_HINT = "Use lowercase letters, numbers, '.', '-' or '_' only";
+
+function validateName(v?: string) {
+  if (!v) return undefined; // kosong = pakai defaultValue
+  return NAME_RE.test(v) ? undefined : NAME_HINT;
+}
+
 async function main() {
   p.intro("create-jack");
 
-  const name = await p.text({
-    message: "Project name?",
-    defaultValue: "my-app",
-    placeholder: "my-app",
-  });
-  if (p.isCancel(name)) return p.cancel("Canceled");
+  // npx create-jack my-app  ->  nama project dari argumen, skip prompt
+  const arg = process.argv[2];
+  let name: string | symbol;
+  if (arg && !arg.startsWith("-")) {
+    if (validateName(arg)) {
+      p.log.error(`Invalid project name "${arg}". ${NAME_HINT}`);
+      process.exit(1);
+    }
+    p.log.info(`Project name: ${arg}`);
+    name = arg;
+  } else {
+    name = await p.text({
+      message: "Project name?",
+      defaultValue: "my-app",
+      placeholder: "my-app",
+      validate: validateName,
+    });
+    if (p.isCancel(name)) return p.cancel("Canceled");
+  }
 
   const base = await p.select({
     message: "Select base",
@@ -41,9 +62,10 @@ async function main() {
     if (choice !== "none") picked.push(choice as string);
   }
 
-  const finalPicked = withRequired(picked, await loadAddons());
-  const added = finalPicked.filter((id) => !picked.includes(id));
-  if (added.length) p.log.info(`Also adding required addon: ${added.join(", ")}`);
+  const all = await loadAddons();
+  const finalPicked = withRequired(picked, all);
+  const extra = finalPicked.filter((id) => !picked.includes(id));
+  if (extra.length) p.log.info(`Also adding required addon: ${extra.join(", ")}`);
 
   const shouldProccess = await p.confirm({
     message: "Are you sure you want to create a project?",
@@ -58,7 +80,7 @@ async function main() {
     const s = p.spinner();
     s.start("Generating project...");
     try {
-      await generate({
+      const result = await generate({
         name: name as string,
         base: base as Base,
         addons: finalPicked,
@@ -66,6 +88,17 @@ async function main() {
         git: true,
       });
       s.stop("Done");
+
+      // Ringkasan: apa saja yang ditambahkan addon
+      const lines = Object.entries(result.added).map(([id, files]) => {
+        const label = all.find((a) => a.id === id)?.label ?? id;
+        if (files.length === 0) return `+ ${label}  (dependencies only)`;
+        const shown = files.slice(0, 4).join(", ");
+        const more = files.length > 4 ? ` (+${files.length - 4} more)` : "";
+        return `+ ${label}  → ${shown}${more}`;
+      });
+      if (lines.length) p.note(lines.join("\n"), "Added");
+
       p.outro(`cd ${name} && npm run dev`);
     } catch (e) {
       s.stop("Failed");
