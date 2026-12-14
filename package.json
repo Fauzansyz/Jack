@@ -1,8 +1,8 @@
 {
-  "name": "jack-sc",
+  "name": "create-jack",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Interactive CLI to scaffold React (Vite) or Next.js projects with the auth, database and styling you pick",
+  "type": "module",
   "files": [
     "dist",
     "templates"
@@ -10,14 +10,37 @@
   "bin": {
     "create-jack": "dist/index.js"
   },
-  "scripts": {
-    "build": "tsup src/index.ts --format esm --clean",
-    "dev": "tsup src/index.ts --format esm --watch",
-    "test": "vitest"
+  "engines": {
+    "node": ">=18.18"
   },
-  "keywords": [],
-  "author": "",
+  "scripts": {
+    "build": "tsup src/index.ts --format esm --target node18 --clean",
+    "dev": "tsup src/index.ts --format esm --target node18 --watch",
+    "test": "vitest",
+    "prepublishOnly": "npm run build && vitest run"
+  },
+  "keywords": [
+    "cli",
+    "scaffold",
+    "starter",
+    "create",
+    "react",
+    "vite",
+    "nextjs",
+    "drizzle",
+    "better-auth",
+    "tailwindcss"
+  ],
+  "author": "Fauzansyz",
   "license": "ISC",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Fauzansyz/Jack.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Fauzansyz/Jack/issues"
+  },
+  "homepage": "https://github.com/Fauzansyz/Jack#readme",
   "dependencies": {
     "@clack/prompts": "^1.9.0",
     "commander": "^15.1.0",
