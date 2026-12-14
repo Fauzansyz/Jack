@@ -1,67 +1,91 @@
-import pc from "picocolors"
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import fs from "fs-extra";
+import pc from "picocolors";
+
 export type Base = "react" | "next";
+export type Category = "auth" | "database" | "styling";
 
 export interface Addon {
   id: string;
   label: string;
-  category: "auth" | "database" | "styling";
+  category: Category;
   bases?: Base[]; // kosong = semua base
-  requires?: string[]; // id addon lain
-  deps: Record<string, string>;
-  devDeps?: Record<string, string>;
+  requires?: string[]; // id addon lain, otomatis ditambahkan
+  conflicts?: string[]; // id addon yang tidak boleh bareng
   env?: string[]; // masuk ke .env.example
+  deps: Record<string, string>; // dibaca dari addons/<id>/package.json
+  devDeps: Record<string, string>;
 }
+
+export const templatesDir = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "../templates",
+);
 
 export const bases = [
   { id: "react", label: pc.blueBright("React (Vite)") },
   { id: "next", label: pc.gray("Next.js") },
 ] as const;
 
-export const addons: Addon[] = [
-  {
-    id: "better-auth",
-    label: "Better Auth",
-    category: "auth",
-    requires: ["drizzle"],
-    deps: { "better-auth": "^1.0.0" },
-    env: ["BETTER_AUTH_SECRET=", "BETTER_AUTH_URL="],
-  },
-  {
-    id: "authjs",
-    label: "Auth.js",
-    category: "auth",
-    bases: ["next"],
-    deps: { "next-auth": "^5.0.0" },
-    env: ["AUTH_SECRET="],
-  },
-  {
-    id: "drizzle",
-    label: "Drizzle + Postgres",
-    category: "database",
-    deps: { "drizzle-orm": "^0.36.0", postgres: "^3.4.0" },
-    devDeps: { "drizzle-kit": "^0.28.0" },
-    env: ["DATABASE_URL="],
-  },
-  {
-    id: "tailwind",
-    label: pc.blue("Tailwind CSS"),
-    category: "styling",
-    deps: {},
-    devDeps: { tailwindcss: "^4.0.0" },
-  },
-];
+let cache: Addon[] | null = null;
 
-export function availableAddons(base: Base, category: Addon["category"]) {
-  return addons.filter(
+// Auto-discover: scan templates/addons/*/addon.json
+export async function loadAddons(): Promise<Addon[]> {
+  if (cache) return cache;
+
+  const root = path.join(templatesDir, "addons");
+  const dirs = (await fs.readdir(root, { withFileTypes: true }))
+    .filter((d) => d.isDirectory())
+    .map((d) => d.name);
+
+  const list: Addon[] = [];
+  for (const id of dirs) {
+    const manifestPath = path.join(root, id, "addon.json");
+    if (!(await fs.pathExists(manifestPath))) continue;
+
+    const manifest = await fs.readJson(manifestPath);
+    const pkgPath = path.join(root, id, "package.json");
+    const pkg = (await fs.pathExists(pkgPath)) ? await fs.readJson(pkgPath) : {};
+
+    list.push({
+      ...manifest,
+      id,
+      deps: pkg.dependencies ?? {},
+      devDeps: pkg.devDependencies ?? {},
+    });
+  }
+
+  cache = list.sort((a, b) => a.label.localeCompare(b.label));
+  return cache;
+}
+
+export async function availableAddons(base: Base, category: Category) {
+  const all = await loadAddons();
+  return all.filter(
     (a) => a.category === category && (!a.bases || a.bases.includes(base)),
   );
 }
 
-// Ganti "project check null" di flowchart lo dengan ini
-export function validate(base: Base, selected: string[]): string[] {
+// Tambahkan addon yang dibutuhkan (requires) secara transitif
+export function withRequired(selected: string[], all: Addon[]): string[] {
+  const out = [...selected];
+  for (let i = 0; i < out.length; i++) {
+    const addon = all.find((a) => a.id === out[i]);
+    for (const req of addon?.requires ?? [])
+      if (!out.includes(req)) out.push(req);
+  }
+  return out;
+}
+
+export function validate(
+  base: Base,
+  selected: string[],
+  all: Addon[],
+): string[] {
   const errors: string[] = [];
   for (const id of selected) {
-    const addon = addons.find((a) => a.id === id);
+    const addon = all.find((a) => a.id === id);
     if (!addon) {
       errors.push(`Unknown "${id}" addon`);
       continue;
@@ -71,6 +95,9 @@ export function validate(base: Base, selected: string[]): string[] {
     for (const req of addon.requires ?? [])
       if (!selected.includes(req))
         errors.push(`${addon.label} need addon "${req}"`);
+    for (const c of addon.conflicts ?? [])
+      if (selected.includes(c))
+        errors.push(`${addon.label} conflicts with "${c}"`);
   }
   return errors;
-}                                   
+}

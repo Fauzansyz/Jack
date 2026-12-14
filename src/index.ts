@@ -1,6 +1,12 @@
-#!usr/bin/env node
+#!/usr/bin/env node
 import * as p from "@clack/prompts";
-import { bases, availableAddons, type Base } from "./registry.js";
+import {
+  bases,
+  availableAddons,
+  loadAddons,
+  withRequired,
+  type Base,
+} from "./registry.js";
 import { generate } from "./generator.js";
 
 async function main() {
@@ -21,19 +27,23 @@ async function main() {
 
   const picked: string[] = [];
   for (const category of ["auth", "database", "styling"] as const) {
+    const options = await availableAddons(base as Base, category);
+    if (options.length === 0) continue; // tidak ada addon untuk base ini
+
     const choice = await p.select({
       message: `Select ${category}`,
       options: [
         { value: "none", label: "No" },
-        ...availableAddons(base as Base, category).map((a) => ({
-          value: a.id,
-          label: a.label,
-        })),
+        ...options.map((a) => ({ value: a.id, label: a.label })),
       ],
     });
     if (p.isCancel(choice)) return p.cancel("Canceled");
     if (choice !== "none") picked.push(choice as string);
   }
+
+  const finalPicked = withRequired(picked, await loadAddons());
+  const added = finalPicked.filter((id) => !picked.includes(id));
+  if (added.length) p.log.info(`Also adding required addon: ${added.join(", ")}`);
 
   const shouldProccess = await p.confirm({
     message: "Are you sure you want to create a project?",
@@ -51,7 +61,7 @@ async function main() {
       await generate({
         name: name as string,
         base: base as Base,
-        addons: picked,
+        addons: finalPicked,
         install: true,
         git: true,
       });

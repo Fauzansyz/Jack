@@ -1,13 +1,13 @@
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import fs from "fs-extra";
 import { execa } from "execa";
-import { addons, validate, type Base } from "./registry.js";
-
-const templatesDir = path.resolve(
-  path.dirname(fileURLToPath(import.meta.url)),
-  "../templates",
-);
+import {
+  loadAddons,
+  templatesDir,
+  validate,
+  withRequired,
+  type Base,
+} from "./registry.js";
 
 export interface Options {
   name: string;
@@ -17,17 +17,37 @@ export interface Options {
   git: boolean;
 }
 
+const TEXT_FILE = /\.(json|ts|tsx|html|md|mjs|css)$/;
+
+async function replaceTokens(dir: string, name: string) {
+  for (const entry of await fs.readdir(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      if (entry.name !== "node_modules") await replaceTokens(full, name);
+    } else if (TEXT_FILE.test(entry.name)) {
+      const text = await fs.readFile(full, "utf8");
+      if (text.includes("__NAME__"))
+        await fs.writeFile(full, text.replaceAll("__NAME__", name));
+    }
+  }
+}
+
 export async function generate(opts: Options) {
   const target = path.resolve(process.cwd(), opts.name);
+  const all = await loadAddons();
+  const selected = withRequired(opts.addons, all);
 
   // 1. Validasi
   if (await fs.pathExists(target))
     throw new Error(`Folder "${opts.name}" already existst`);
-  const errors = validate(opts.base, opts.addons);
+  const baseDir = path.join(templatesDir, "base", opts.base);
+  if (!(await fs.pathExists(baseDir)))
+    throw new Error(`Template for base "${opts.base}" not found`);
+  const errors = validate(opts.base, selected, all);
   if (errors.length) throw new Error(errors.join("\n"));
 
   // 2. Copy base
-  await fs.copy(path.join(templatesDir, "base", opts.base), target);
+  await fs.copy(baseDir, target);
 
   // 3. Apply addon satu per satu
   const pkgPath = path.join(target, "package.json");
@@ -35,17 +55,17 @@ export async function generate(opts: Options) {
   pkg.name = opts.name;
   const envLines: string[] = [];
 
-  for (const id of opts.addons) {
-    const addon = addons.find((a) => a.id === id)!;
+  for (const id of selected) {
+    const addon = all.find((a) => a.id === id)!;
 
-    // file addon: templates/addons/<id>/<base>/ lalu fallback ke /shared
+    // file addon: templates/addons/<id>/shared lalu <base>
     for (const sub of ["shared", opts.base]) {
       const dir = path.join(templatesDir, "addons", id, sub);
       if (await fs.pathExists(dir)) await fs.copy(dir, target, { overwrite: true });
     }
 
     Object.assign((pkg.dependencies ??= {}), addon.deps);
-    Object.assign((pkg.devDependencies ??= {}), addon.devDeps ?? {});
+    Object.assign((pkg.devDependencies ??= {}), addon.devDeps);
     envLines.push(...(addon.env ?? []));
   }
 
@@ -58,13 +78,7 @@ export async function generate(opts: Options) {
   if (await fs.pathExists(gi)) await fs.move(gi, path.join(target, ".gitignore"));
 
   // 5. Replace token nama project
-  for (const file of ["package.json", "app/layout.tsx", "app/page.tsx"]) {
-    const p = path.join(target, file);
-    if (await fs.pathExists(p)) {
-      const text = await fs.readFile(p, "utf8");
-      await fs.writeFile(p, text.replaceAll("__NAME__", opts.name));
-    }
-  }
+  await replaceTokens(target, opts.name);
 
   // 6. Install + git
   if (opts.install) await execa("npm", ["install"], { cwd: target, stdio: "inherit" });

@@ -1,0 +1,7 @@
+{
+  "label": "Auth.js",
+  "category": "auth",
+  "bases": ["next"],
+  "conflicts": ["better-auth"],
+  "env": ["AUTH_SECRET="]
+}
