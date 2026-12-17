@@ -1,6 +1,6 @@
 {
   "name": "create-jack",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Interactive CLI to scaffold React (Vite) or Next.js projects with the auth, database and styling you pick",
   "type": "module",
   "files": [
