@@ -1,6 +1,6 @@
 {
   "name": "create-jack",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Interactive CLI to scaffold React (Vite) or Next.js projects with the auth, database and styling you pick",
   "type": "module",
   "files": [
@@ -35,7 +35,10 @@
   "license": "ISC",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Fauzansyz/Jack.git"
+    "url": "https://github.com/Fauzansyz/Jack.git"
+  },
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org"
   },
   "bugs": {
     "url": "https://github.com/Fauzansyz/Jack/issues"
