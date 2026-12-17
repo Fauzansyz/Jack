@@ -1,0 +1,10 @@
+{
+  "private": true,
+  "dependencies": {
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "lucide-react": ">=0.469.0",
+    "tailwind-merge": "^3.0.0",
+    "tw-animate-css": "^1.3.0"
+  }
+}
