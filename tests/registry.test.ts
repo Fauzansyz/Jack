@@ -22,7 +22,7 @@ describe("loadAddons", () => {
   it("discovers addons from templates/addons", async () => {
     const ids = (await loadAddons()).map((a) => a.id);
     expect(ids).toEqual(
-      expect.arrayContaining(["drizzle", "better-auth", "authjs", "tailwind"]),
+      expect.arrayContaining(["drizzle", "better-auth", "authjs", "tailwind", "shadcn-ui"]),
     );
   });
 
@@ -47,6 +47,20 @@ describe("loadAddons", () => {
           (await fs.pathExists(path.join(dir, "shared"))) ||
           (await fs.pathExists(path.join(dir, b)));
         expect(has, `${a.id} ships no files for base ${b}`).toBe(true);
+      }
+    }
+  });
+
+  it("a dependent addon supports no base that its requirements don't", async () => {
+    const all = await loadAddons();
+    for (const a of all) {
+      for (const reqId of a.requires ?? []) {
+        const req = all.find((x) => x.id === reqId)!;
+        for (const b of a.bases ?? baseIds)
+          expect(
+            !req.bases || req.bases.includes(b as never),
+            `${a.id} supports ${b} but requires ${reqId}, which does not`,
+          ).toBe(true);
       }
     }
   });
@@ -81,9 +95,18 @@ describe("validate", () => {
 });
 
 describe("withRequired", () => {
-  it("adds required addons once", async () => {
+  it("puts required addons before the ones that need them, once", async () => {
     const all = await loadAddons();
-    expect(withRequired(["better-auth"], all)).toEqual(["better-auth", "drizzle"]);
-    expect(withRequired(["better-auth", "drizzle"], all)).toEqual(["better-auth", "drizzle"]);
+    expect(withRequired(["better-auth"], all)).toEqual(["drizzle", "better-auth"]);
+    expect(withRequired(["better-auth", "drizzle"], all)).toEqual(["drizzle", "better-auth"]);
+    expect(withRequired(["shadcn-ui"], all)).toEqual(["tailwind", "shadcn-ui"]);
+  });
+
+  it("does not loop on circular requirements", () => {
+    const all = [
+      { id: "a", requires: ["b"] },
+      { id: "b", requires: ["a"] },
+    ] as never;
+    expect(withRequired(["a"], all).sort()).toEqual(["a", "b"]);
   });
 });

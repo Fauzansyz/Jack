@@ -67,14 +67,23 @@ export async function availableAddons(base: Base, category: Category) {
   );
 }
 
-// Tambahkan addon yang dibutuhkan (requires) secara transitif
+// Tambahkan addon yang dibutuhkan (requires) secara transitif.
+// Urutan hasil: addon yang dibutuhkan SELALU di depan yang membutuhkan,
+// supaya file addon dependen menimpa file addon dasarnya (mis. shadcn-ui menimpa globals.css Tailwind).
 export function withRequired(selected: string[], all: Addon[]): string[] {
-  const out = [...selected];
-  for (let i = 0; i < out.length; i++) {
-    const addon = all.find((a) => a.id === out[i]);
-    for (const req of addon?.requires ?? [])
-      if (!out.includes(req)) out.push(req);
-  }
+  const out: string[] = [];
+  const visiting = new Set<string>();
+
+  const visit = (id: string) => {
+    if (out.includes(id) || visiting.has(id)) return;
+    visiting.add(id);
+    const addon = all.find((a) => a.id === id);
+    for (const req of addon?.requires ?? []) visit(req);
+    visiting.delete(id);
+    out.push(id);
+  };
+
+  selected.forEach(visit);
   return out;
 }
 

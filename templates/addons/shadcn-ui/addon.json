@@ -1,0 +1,6 @@
+{
+  "label": "shadcn/ui",
+  "category": "styling",
+  "bases": ["next"],
+  "requires": ["tailwind"]
+}
