@@ -6,21 +6,10 @@ import {
   templatesDir,
   validate,
   withRequired,
-  type Base,
 } from "./registry.js";
-
-export interface Options {
-  name: string;
-  base: Base;
-  addons: string[];
-  install: boolean;
-  git: boolean;
-}
-
-export interface GenerateResult {
-  target: string;
-  added: Record<string, string[]>; // addon id -> file yang ditambahkan (relatif)
-}
+import type { GenerateResult } from "./types/generate.result.interface.js";
+import type { Options } from "./types/options.interface.js"
+import type { Base } from "./types/addon.interface.js";
 
 const TEXT_FILE = /\.(json|ts|tsx|html|md|mjs|css)$/;
 
@@ -75,7 +64,6 @@ export async function generate(opts: Options): Promise<GenerateResult> {
     const addon = all.find((a) => a.id === id)!;
     const files: string[] = [];
 
-    // file addon: templates/addons/<id>/shared lalu <base>
     for (const sub of ["shared", opts.base]) {
       const dir = path.join(templatesDir, "addons", id, sub);
       if (await fs.pathExists(dir)) {

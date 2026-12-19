@@ -5,9 +5,9 @@ import {
   availableAddons,
   loadAddons,
   withRequired,
-  type Base,
 } from "./registry.js";
 import { generate } from "./generator.js";
+import type { Base } from "./types/addon.interface.js";
 
 const NAME_RE = /^[a-z0-9][a-z0-9._-]*$/;
 const NAME_HINT = "Use lowercase letters, numbers, '.', '-' or '_' only";

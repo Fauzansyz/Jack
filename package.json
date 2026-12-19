@@ -37,9 +37,6 @@
     "type": "git",
     "url": "https://github.com/Fauzansyz/Jack.git"
   },
-  "publishConfig": {
-    "registry": "https://registry.npmjs.org"
-  },
   "bugs": {
     "url": "https://github.com/Fauzansyz/Jack/issues"
   },
