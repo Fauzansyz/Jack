@@ -9,7 +9,7 @@ import {
   withRequired,
 } from "../src/registry.js";
 
-const CATEGORIES = ["auth", "database", "styling"];
+const CATEGORIES = ["auth", "database", "styling", "routing"];
 const baseIds: string[] = bases.map((b) => b.id);
 
 describe("templates", () => {
@@ -22,7 +22,7 @@ describe("loadAddons", () => {
   it("discovers addons from templates/addons", async () => {
     const ids = (await loadAddons()).map((a) => a.id);
     expect(ids).toEqual(
-      expect.arrayContaining(["drizzle", "better-auth", "authjs", "tailwind", "shadcn-ui"]),
+      expect.arrayContaining(["drizzle", "better-auth", "authjs", "tailwind", "shadcn-ui", "react-router"]),
     );
   });
 
@@ -99,6 +99,7 @@ describe("withRequired", () => {
     const all = await loadAddons();
     expect(withRequired(["better-auth"], all)).toEqual(["drizzle", "better-auth"]);
     expect(withRequired(["better-auth", "drizzle"], all)).toEqual(["drizzle", "better-auth"]);
+    expect(withRequired(["react-router"], all)).toEqual(["react-router"])
     expect(withRequired(["shadcn-ui"], all)).toEqual(["tailwind", "shadcn-ui"]);
   });
 
