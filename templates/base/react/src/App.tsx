@@ -3,8 +3,7 @@ export default function Home() {
     <div className="layout">
       <main>
         <h2>__NAME__</h2>
-      </main>
-      
+      </main> 
     </div>
   );
 }

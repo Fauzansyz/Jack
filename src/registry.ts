@@ -2,21 +2,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import fs from "fs-extra";
 import pc from "picocolors";
+import { Addon, Base, Category } from "./types/addon.interface.js";
 
-export type Base = "react" | "next";
-export type Category = "auth" | "database" | "styling";
-
-export interface Addon {
-  id: string;
-  label: string;
-  category: Category;
-  bases?: Base[]; // kosong = semua base
-  requires?: string[]; // id addon lain, otomatis ditambahkan
-  conflicts?: string[]; // id addon yang tidak boleh bareng
-  env?: string[]; // masuk ke .env.example
-  deps: Record<string, string>; // dibaca dari addons/<id>/package.json
-  devDeps: Record<string, string>;
-}
 
 export const templatesDir = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -30,7 +17,6 @@ export const bases = [
 
 let cache: Addon[] | null = null;
 
-// Auto-discover: scan templates/addons/*/addon.json
 export async function loadAddons(): Promise<Addon[]> {
   if (cache) return cache;
 
@@ -67,9 +53,6 @@ export async function availableAddons(base: Base, category: Category) {
   );
 }
 
-// Tambahkan addon yang dibutuhkan (requires) secara transitif.
-// Urutan hasil: addon yang dibutuhkan SELALU di depan yang membutuhkan,
-// supaya file addon dependen menimpa file addon dasarnya (mis. shadcn-ui menimpa globals.css Tailwind).
 export function withRequired(selected: string[], all: Addon[]): string[] {
   const out: string[] = [];
   const visiting = new Set<string>();

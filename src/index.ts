@@ -5,9 +5,9 @@ import {
   availableAddons,
   loadAddons,
   withRequired,
-  type Base,
 } from "./registry.js";
 import { generate } from "./generator.js";
+import type { Base } from "./types/addon.interface.js";
 
 const NAME_RE = /^[a-z0-9][a-z0-9._-]*$/;
 const NAME_HINT = "Use lowercase letters, numbers, '.', '-' or '_' only";
@@ -47,7 +47,7 @@ async function main() {
   if (p.isCancel(base)) return p.cancel("Canceled");
 
   const picked: string[] = [];
-  for (const category of ["auth", "database", "styling"] as const) {
+  for (const category of ["auth", "database", "styling", "routing"] as const) {
     const options = await availableAddons(base as Base, category);
     if (options.length === 0) continue; // tidak ada addon untuk base ini
 
@@ -99,7 +99,7 @@ async function main() {
       });
       if (lines.length) p.note(lines.join("\n"), "Added");
 
-      p.outro(`cd ${name} && npm run dev`);
+      p.outro(`cd ${name.toString()} && npm run dev`);
     } catch (e) {
       s.stop("Failed");
       p.log.error((e as Error).message);

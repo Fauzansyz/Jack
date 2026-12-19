@@ -4,44 +4,44 @@ on:
   release:
     types: [published]
 
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
+
 permissions:
   contents: read
-  id-token: write
-  packages: write
+  id-token: write # npm trusted publishing + provenance
 
 jobs:
   publish:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
 
-      - name: Check release version
+      - name: Check release tag matches package.json
         run: |
-          package_version="$(node -p "require('./package.json').version")"
-          if [ "$GITHUB_REF_NAME" != "v$package_version" ]; then
-            echo "::error::Release tag must be v$package_version"
+          version="$(node -p "require('./package.json').version")"
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::Release tag ($GITHUB_REF_NAME) must be v$version"
             exit 1
           fi
 
       - run: npm ci
+      - run: npm run build
+      - run: npx vitest run
 
-      - name: Enable npm trusted publishing support
+      - name: Use latest npm (trusted publishing needs npm >= 11.5.1)
         run: npm install --global npm@latest
 
-      - name: Publish to npmjs.com
-        run: npm publish --provenance --access public --registry=https://registry.npmjs.org
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          registry-url: https://npm.pkg.github.com
-          scope: "@fauzansyz"
-
-      - name: Publish to GitHub Packages
-        run: npm publish --registry=https://npm.pkg.github.com
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish to npm
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          tag=latest
+          case "$version" in *-*) tag=next ;; esac
+          npm publish --provenance --access public --tag "$tag" --ignore-scripts
