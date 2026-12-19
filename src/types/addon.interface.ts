@@ -1,5 +1,5 @@
 export type Base = "react" | "next";
-export type Category = "auth" | "database" | "styling";
+export type Category = "auth" | "database" | "styling" | "routing";
 
 export interface Addon {
   id: string;

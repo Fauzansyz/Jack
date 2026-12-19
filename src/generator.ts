@@ -8,7 +8,7 @@ import {
   withRequired,
 } from "./registry.js";
 import type { GenerateResult } from "./types/generate.result.interface.js";
-import type { Options } from "./types/options.interface.js"
+import type { Options } from "./types/options.interface.js";
 import type { Base } from "./types/addon.interface.js";
 
 const TEXT_FILE = /\.(json|ts|tsx|html|md|mjs|css)$/;
@@ -28,7 +28,9 @@ async function replaceTokens(dir: string, name: string) {
 
 async function listFiles(dir: string, rel = ""): Promise<string[]> {
   const out: string[] = [];
-  for (const e of await fs.readdir(path.join(dir, rel), { withFileTypes: true })) {
+  for (const e of await fs.readdir(path.join(dir, rel), {
+    withFileTypes: true,
+  })) {
     const r = path.join(rel, e.name);
     if (e.isDirectory()) out.push(...(await listFiles(dir, r)));
     else out.push(r.split(path.sep).join("/"));
@@ -63,8 +65,10 @@ export async function generate(opts: Options): Promise<GenerateResult> {
   for (const id of selected) {
     const addon = all.find((a) => a.id === id)!;
     const files: string[] = [];
-
-    for (const sub of ["shared", opts.base]) {
+    const overlay = selected
+      .filter((o) => o != id)
+      .map((o) => `${opts.base}+${o}`);
+    for (const sub of ["shared", opts.base, ...overlay]) {
       const dir = path.join(templatesDir, "addons", id, sub);
       if (await fs.pathExists(dir)) {
         files.push(...(await listFiles(dir)));
@@ -80,17 +84,22 @@ export async function generate(opts: Options): Promise<GenerateResult> {
 
   await fs.writeJson(pkgPath, pkg, { spaces: 2 });
   if (envLines.length)
-    await fs.writeFile(path.join(target, ".env.example"), envLines.join("\n") + "\n");
+    await fs.writeFile(
+      path.join(target, ".env.example"),
+      envLines.join("\n") + "\n",
+    );
 
   // 4. Rename _gitignore (npm membuang .gitignore saat publish)
   const gi = path.join(target, "_gitignore");
-  if (await fs.pathExists(gi)) await fs.move(gi, path.join(target, ".gitignore"));
+  if (await fs.pathExists(gi))
+    await fs.move(gi, path.join(target, ".gitignore"));
 
   // 5. Replace token nama project
   await replaceTokens(target, opts.name);
 
   // 6. Install + git
-  if (opts.install) await execa("npm", ["install"], { cwd: target, stdio: "inherit" });
+  if (opts.install)
+    await execa("npm", ["install"], { cwd: target, stdio: "inherit" });
   if (opts.git) await execa("git", ["init"], { cwd: target });
 
   return { target, added };

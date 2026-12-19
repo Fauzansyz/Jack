@@ -1,0 +1,6 @@
+{
+  "private": true,
+  "devDependencies": {
+    "react-router": "^8.5.5"
+  }
+}
