@@ -47,7 +47,7 @@ async function main() {
   if (p.isCancel(base)) return p.cancel("Canceled");
 
   const picked: string[] = [];
-  for (const category of ["auth", "database", "styling", "routing"] as const) {
+  for (const category of ["auth", "database", "styling", "routing", "tooling"] as const) {
     const options = await availableAddons(base as Base, category);
     if (options.length === 0) continue; // tidak ada addon untuk base ini
 
