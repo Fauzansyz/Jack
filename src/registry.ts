@@ -4,7 +4,6 @@ import fs from "fs-extra";
 import pc from "picocolors";
 import { Addon, Base, Category } from "./types/addon.interface.js";
 
-
 export const templatesDir = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   "../templates",
@@ -32,13 +31,16 @@ export async function loadAddons(): Promise<Addon[]> {
 
     const manifest = await fs.readJson(manifestPath);
     const pkgPath = path.join(root, id, "package.json");
-    const pkg = (await fs.pathExists(pkgPath)) ? await fs.readJson(pkgPath) : {};
+    const pkg = (await fs.pathExists(pkgPath))
+      ? await fs.readJson(pkgPath)
+      : {};
 
     list.push({
       ...manifest,
       id,
       deps: pkg.dependencies ?? {},
       devDeps: pkg.devDependencies ?? {},
+      scripts: pkg.scripts ?? {},
     });
   }
 

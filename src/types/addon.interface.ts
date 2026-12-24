@@ -9,6 +9,7 @@ export interface Addon {
   requires?: string[];
   conflicts?: string[];
   env?: string[];
+  scripts: Record<string, string>;
   deps: Record<string, string>;
   devDeps: Record<string, string>;
 }

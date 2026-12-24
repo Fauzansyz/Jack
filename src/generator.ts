@@ -59,6 +59,7 @@ export async function generate(opts: Options): Promise<GenerateResult> {
   const pkgPath = path.join(target, "package.json");
   const pkg = await fs.readJson(pkgPath);
   pkg.name = opts.name;
+  const skippedScripts: string[] = [];
   const envLines: string[] = [];
   const added: Record<string, string[]> = {};
 
@@ -79,6 +80,11 @@ export async function generate(opts: Options): Promise<GenerateResult> {
 
     Object.assign((pkg.dependencies ??= {}), addon.deps);
     Object.assign((pkg.devDependencies ??= {}), addon.devDeps);
+    pkg.scripts = {};
+    for (const [name, cmd] of Object.entries(addon.scripts)) {
+      if (name in pkg.scripts) skippedScripts.push(`${id}: ${name}`);
+      else pkg.scripts[name] = cmd;
+    }
     envLines.push(...(addon.env ?? []));
   }
 

@@ -1,5 +1,12 @@
 {
   "private": true,
+  "scripts": {
+    "lint": "eslint .", 
+    "lint:format": "eslint .",
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview"
+  },
   "devDependencies": {
     "typescript-eslint": "^8.46.4",
     "eslint": "^9.39.1",
