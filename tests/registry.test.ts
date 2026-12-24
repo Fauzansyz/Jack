@@ -9,7 +9,7 @@ import {
   withRequired,
 } from "../src/registry.js";
 
-const CATEGORIES = ["auth", "database", "styling", "routing"];
+const CATEGORIES = ["auth", "database", "styling", "routing", "tooling"];
 const baseIds: string[] = bases.map((b) => b.id);
 
 describe("templates", () => {

@@ -53,6 +53,45 @@ describe("generate: errors", () => {
   });
 });
 
+describe("generate: package configuration", () => {
+  it("preserves base scripts and adds non-conflicting addon scripts", async () => {
+    const { target } = await generate({
+      name: "app",
+      base: "react",
+      addons: ["eslint"],
+      ...fast,
+    });
+    const pkg = await fs.readJson(path.join(target, "package.json"));
+
+    expect(pkg.scripts).toMatchObject({
+      dev: "vite",
+      build: "tsc --noEmit && vite build",
+      preview: "vite preview",
+      lint: "eslint .",
+      "lint:format": "eslint .",
+    });
+  });
+
+  it("writes the environment variables declared by selected addons", async () => {
+    const addons = await loadAddons();
+    const selected = ["better-auth"];
+    const { target } = await generate({
+      name: "app",
+      base: "next",
+      addons: selected,
+      ...fast,
+    });
+    const expectedLines = ["drizzle", ...selected]
+      .flatMap((id) => addons.find((addon) => addon.id === id)?.env ?? []);
+    const envExample = await fs.readFile(
+      path.join(target, ".env.example"),
+      "utf8",
+    );
+
+    expect(envExample.trim().split("\n")).toEqual(expectedLines);
+  });
+});
+
 // Matrix: setiap kombinasi valid per base
 for (const { id: base } of bases) {
   const combos = await validCombos(base);

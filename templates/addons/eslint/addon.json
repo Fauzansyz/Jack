@@ -1,5 +1,5 @@
 {
   "label": "Eslint",
-  "bases": ["react", "nextjs"],
+  "bases": ["react"],
   "category": "tooling"
 }
